@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>WAEC CBT | Civic Education SS2 (Hybrid)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', 'Poppins', 'Roboto', sans-serif;
+            background: #eef2f5;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .waec-container {
+            width: 100%;
+            max-width: 1300px;
+            margin: 20px;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 25px 45px -12px rgba(0,0,0,0.25);
+            overflow: hidden;
+        }
+        .waec-header {
+            background: linear-gradient(135deg, #0f3b2c 0%, #1b5e3f 100%);
+            color: white;
+            padding: 1.2rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .timer-badge {
+            background: #000000aa;
+            backdrop-filter: blur(4px);
+            padding: 8px 20px;
+            border-radius: 60px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            font-size: 1.5rem;
+            letter-spacing: 2px;
+        }
+        .content-pane {
+            padding: 2rem;
+            min-height: 550px;
+        }
+        button, .btn {
+            background: #1e5a3c;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.9rem;
+        }
+        button:hover { background: #0f3b2c; transform: scale(0.97); }
+        .btn-outline {
+            background: transparent;
+            border: 1.5px solid #1e5a3c;
+            color: #1e5a3c;
+        }
+        .btn-outline:hover { background: #1e5a3c; color: white; }
+        .btn-danger { background: #b91c1c; }
+        .btn-danger:hover { background: #991b1b; }
+        .btn-success { background: #15803d; }
+        .card {
+            background: #fefefe;
+            border-radius: 28px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border: 1px solid #e4e7eb;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 24px;
+            border: 1px solid #cbd5e1;
+            font-size: 1rem;
+            margin-top: 6px;
+        }
+        .flex-between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .question-nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .q-circle {
+            width: 46px;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f1f5f9;
+            border-radius: 50%;
+            font-weight: bold;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+        .q-circle.active {
+            background: #1e5a3c;
+            color: white;
+            border: 2px solid #ffc107;
+        }
+        .q-circle.flagged {
+            background: #ffc107;
+            color: #1e2a2a;
+        }
+        .q-circle.answered {
+            background: #4c9f70;
+            color: white;
+        }
+        .instruction-box {
+            background: #fef9e3;
+            border-left: 6px solid #ffc107;
+            padding: 1.5rem;
+            border-radius: 24px;
+            white-space: pre-wrap;
+        }
+        .option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 16px;
+            background: #f9fafb;
+            border-radius: 60px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            border: 1px solid #e2e8f0;
+        }
+        .option.selected {
+            background: #dcfce7;
+            border-color: #15803d;
+        }
+        .option input {
+            width: 20px;
+            height: 20px;
+            margin: 0;
+            cursor: pointer;
+        }
+        hr { margin: 15px 0; }
+        .student-item {
+            background: #f9f9fb;
+            border-radius: 20px;
+            padding: 12px 16px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .score-row {
+            font-family: monospace;
+            background: #eef2ff;
+            padding: 8px 12px;
+            border-radius: 20px;
+            margin-bottom: 8px;
+        }
+        @media (max-width: 700px) {
+            .content-pane { padding: 1rem; }
+            .option { flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body>
+<div id="appRoot" class="waec-container">
+    <div class="waec-header">
+        <div>
+            <h2>🏛️ GSSS CB-WASSCE</h2>
+            <p>Civic Education SS2 | Hybrid (Objective + Theory) | Lagos Syllabus</p>
+        </div>
+        <div id="globalTimer" class="timer-badge" style="display: none;">--:--</div>
+    </div>
+    <div class="content-pane" id="mainContent"></div>
+</div>
+
+<script>
+    // ------------------------------- DATA MODELS ---------------------------------
+    // 20 Objective Questions (Civic: Popular Organisation, Human Rights, Emergency)
+    const DEFAULT_OBJ_QUESTIONS = [
+        { id:1, text:"Which of the following is a major function of popular organisations?", options:["Promote dictatorship","Mobilise citizens for participation","Suppress opposition","Enforce military rule"], answer:1 },
+        { id:2, text:"The Universal Declaration of Human Rights (UDHR) was adopted by the UN in?", options:["1945","1948","1950","1960"], answer:1 },
+        { id:3, text:"Which of these is NOT a fundamental human right?", options:["Right to life","Right to fair hearing","Right to imprison without trial","Right to dignity"], answer:2 },
+        { id:4, text:"An emergency situation in a state may lead to the suspension of?", options:["All laws","Only the constitution","Certain rights","Economic activities"], answer:2 },
+        { id:5, text:"Popular organisations that fight for the interests of workers are called?", options:["Trade unions","Political parties","NGOs","Pressure groups"], answer:0 },
+        { id:6, text:"Which chapter of the Nigerian Constitution outlines fundamental human rights?", options:["Chapter I","Chapter II","Chapter IV","Chapter V"], answer:2 },
+        { id:7, text:"During a state of emergency, which arm of government may exercise extraordinary powers?", options:["Legislature","Judiciary","Executive","Traditional rulers"], answer:2 },
+        { id:8, text:"One example of a popular organisation in Nigeria is?", options:["NLC (Nigeria Labour Congress)","INEC","FRSC","NIMC"], answer:0 },
+        { id:9, text:"The right to vote and be voted for is a?", options:["Economic right","Political right","Social right","Cultural right"], answer:1 },
+        { id:10, text:"Which of these is NOT a condition for declaring a state of emergency?", options:["War","Natural disaster","Breakdown of law and order","Low voter turnout"], answer:3 },
+        { id:11, text:"Who has the power to proclaim a state of emergency in Nigeria?", options:["The President","The Chief Justice","The Senate President","The Inspector General of Police"], answer:0 },
+        { id:12, text:"Popular organisations help to promote?", options:["Authoritarianism","Good governance","Military rule","Anarchy"], answer:1 },
+        { id:13, text:"Which right protects citizens from arbitrary arrest?", options:["Right to liberty","Right to property","Right to education","Right to association"], answer:0 },
+        { id:14, text:"The African Charter on Human and Peoples' Rights came into force in?", options:["1981","1986","1990","1995"], answer:1 },
+        { id:15, text:"Which of the following is a duty of a citizen during an emergency?", options:["Panic and flee","Spread fake news","Cooperate with security forces","Loot properties"], answer:2 },
+        { id:16, text:"The National Human Rights Commission (NHRC) was established in?", options:["1995","1999","2000","2005"], answer:0 },
+        { id:17, text:"Which popular organisation advocates for environmental protection?", options:["NURTW","NANS","NGO like NESREA","PDP"], answer:2 },
+        { id:18, text:"Right to freedom of expression is limited by?", options:["Defamation laws","Executive order","Curfew","State of emergency only"], answer:0 },
+        { id:19, text:"During an emergency, the president must seek approval from which body within 48 hours?", options:["National Assembly","Supreme Court","Council of State","Police Council"], answer:0 },
+        { id:20, text:"One way popular organisations strengthen democracy is by?", options:["Organising voter education","Rigging elections","Suppressing opposition","Enforcing military rule"], answer:0 }
+    ];
+
+    // 5 Theory Questions (students attempt any 2 on paper)
+    const DEFAULT_THEORY_QUESTIONS = [
+        { id:1, text:"Explain the concept of 'popular organisation' and discuss three functions of such organisations in promoting democracy in Nigeria." },
+        { id:2, text:"List and explain five fundamental human rights guaranteed under the 1999 Nigerian Constitution." },
+        { id:3, text:"What is a state of emergency? Under what circumstances can a state of emergency be declared in Nigeria? Discuss the constitutional provisions." },
+        { id:4, text:"Identify any two popular organisations in Nigeria and analyse their contributions to the protection of human rights." },
+        { id:5, text:"Discuss the role of citizens during an emergency period. How can civil society organisations assist the government in managing emergencies?" }
+    ];
+
+    // Storage keys
+    const STORAGE = {
+        STUDENTS: 'civic_hybrid_students',
+        OBJ_QS: 'civic_hybrid_obj_questions',
+        THEORY_QS: 'civic_hybrid_theory_questions',
+        SCORES: 'civic_hybrid_scores',      // store { studentId, studentName, objectiveScore, timestamp }
+        INSTRUCTIONS_OBJ: 'civic_hybrid_inst_obj',
+        INSTRUCTIONS_THEORY: 'civic_hybrid_inst_theory'
+    };
+
+    function initStorage() {
+        if (!localStorage.getItem(STORAGE.STUDENTS)) localStorage.setItem(STORAGE.STUDENTS, JSON.stringify([]));
+        if (!localStorage.getItem(STORAGE.OBJ_QS)) localStorage.setItem(STORAGE.OBJ_QS, JSON.stringify(DEFAULT_OBJ_QUESTIONS));
+        if (!localStorage.getItem(STORAGE.THEORY_QS)) localStorage.setItem(STORAGE.THEORY_QS, JSON.stringify(DEFAULT_THEORY_QUESTIONS));
+        if (!localStorage.getItem(STORAGE.SCORES)) localStorage.setItem(STORAGE.SCORES, JSON.stringify([]));
+        if (!localStorage.getItem(STORAGE.INSTRUCTIONS_OBJ)) localStorage.setItem(STORAGE.INSTRUCTIONS_OBJ,
+            "CIVIC EDUCATION (OBJECTIVE) INSTRUCTIONS\n\n1. This paper contains 20 multiple-choice questions.\n2. Each question has four options A-D. Choose the best answer.\n3. Time allowed: 5 minutes.\n4. Do not refresh or leave the screen – strict monitoring.\n5. Fullscreen mode is mandatory.\n\nClick or tap on your answer. You can navigate and flag questions.\n\nBEST OF LUCK!");
+        if (!localStorage.getItem(STORAGE.INSTRUCTIONS_THEORY)) localStorage.setItem(STORAGE.INSTRUCTIONS_THEORY,
+            "CIVIC EDUCATION (THEORY) INSTRUCTIONS\n\n1. This paper contains 5 theory questions.\n2. You are required to answer ANY TWO (2) questions.\n3. Write your answers on the separate answer booklet provided.\n4. Do not type answers on screen.\n5. Time allowed: 3 minutes.\n6. Use the Next/Previous buttons to read all questions.\n7. After the timer expires, the exam will auto-submit.\n\nYou may attempt only two questions on your paper. Indicate question numbers clearly.\n\nGOOD LUCK!");
+    }
+    initStorage();
+
+    function getStudents() { return JSON.parse(localStorage.getItem(STORAGE.STUDENTS)); }
+    function saveStudents(s) { localStorage.setItem(STORAGE.STUDENTS, JSON.stringify(s)); }
+    function getObjQuestions() { return JSON.parse(localStorage.getItem(STORAGE.OBJ_QS)); }
+    function saveObjQuestions(q) { localStorage.setItem(STORAGE.OBJ_QS, JSON.stringify(q)); }
+    function getTheoryQuestions() { return JSON.parse(localStorage.getItem(STORAGE.THEORY_QS)); }
+    function getObjInstructions() { return localStorage.getItem(STORAGE.INSTRUCTIONS_OBJ); }
+    function getTheoryInstructions() { return localStorage.getItem(STORAGE.INSTRUCTIONS_THEORY); }
+    function saveScores(scores) { localStorage.setItem(STORAGE.SCORES, JSON.stringify(scores)); }
+    function getScores() { return JSON.parse(localStorage.getItem(STORAGE.SCORES)); }
+
+    // Global state
+    let currentView = "login"; // login, admin, obj_instruction, obj_exam, theory_instruction, theory_exam, completed
+    let currentStudent = null;
+    let objAnswers = [];       // array of selected indices (-1 if not answered)
+    let flaggedObj = [];
+    let visitedObj = [];
+    let currentObjIndex = 0;
+    let objRemainingSec = 300; // 5 minutes
+    let theoryRemainingSec = 180; // 3 minutes
+    let instructionRemaining = 60;
+    let examInterval = null, instructionInterval = null;
+    let examActive = false, examSubmitted = false;
+    let objCompleted = false;    // objective done, go to theory instruction
+    let theoryCompleted = false;
+    let antiCheatCleanup = null;
+
+    const mainDiv = document.getElementById('mainContent');
+    const timerDiv = document.getElementById('globalTimer');
+
+    function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, m=> m==='&'? '&amp;': m==='<'? '&lt;': '&gt;'); }
+
+    // ------------------------------- LOGIN / ADMIN ---------------------------------
+    function renderLogin() {
+        clearAllIntervals();
+        examActive = false;
+        timerDiv.style.display = 'none';
+        currentView = "login";
+        mainDiv.innerHTML = `
+            <div class="card" style="max-width: 500px; margin: 0 auto;">
+                <h2>🔐 HYBRID CBT PORTAL</h2>
+                <p style="margin:15px 0;">Enter credentials (provided by admin)</p>
+                <label>Full Name</label>
+                <input type="text" id="studentName" placeholder="e.g., Adeola Johnson" autocomplete="off">
+                <label style="margin-top:15px;">Exam Password</label>
+                <input type="password" id="studentPwd" placeholder="Unique password">
+                <button id="loginStudentBtn" style="margin-top:25px; width:100%;">Start Examination</button>
+                <hr>
+                <button id="gotoAdminBtn" class="btn-outline" style="width:100%;">🔧 Admin Portal</button>
+                <p style="margin-top:15px; font-size:12px;">Admin: enigma123</p>
+            </div>
+        `;
+        document.getElementById('loginStudentBtn').addEventListener('click', () => {
+            const name = document.getElementById('studentName').value.trim();
+            const pwd = document.getElementById('studentPwd').value;
+            const students = getStudents();
+            const found = students.find(s => s.name.toLowerCase() === name.toLowerCase() && s.password === pwd);
+            if (found) {
+                currentStudent = found;
+                startObjInstruction();  // first instruction page for objective
+            } else alert("❌ Invalid credentials. Contact admin.");
+        });
+        document.getElementById('gotoAdminBtn').addEventListener('click', () => showAdminAuth());
+    }
+    function showAdminAuth() {
+        mainDiv.innerHTML = `
+            <div class="card" style="max-width:450px; margin:0 auto;">
+                <h2>🔒 Admin Login</h2>
+                <input type="password" id="adminPass" placeholder="Admin password">
+                <button id="adminAuthBtn" style="margin-top:20px;">Login</button>
+            </div>
+        `;
+        document.getElementById('adminAuthBtn').addEventListener('click', () => {
+            if (document.getElementById('adminPass').value === 'enigma123') renderAdminPanel();
+            else alert("Wrong admin password!");
+        });
+    }
+
+    function renderAdminPanel() {
+        timerDiv.style.display = 'none';
+        currentView = "admin";
+        const students = getStudents();
+        const scores = getScores();
+        mainDiv.innerHTML = `
+            <div class="flex-between"><h2>📋 Admin Dashboard (Civic Hybrid)</h2><button id="logoutAdminBtn" class="btn-danger">Logout</button></div>
+            <div class="card"><h3>👥 Manage Students</h3><div class="flex-between"><input id="studentNameInput" placeholder="Full name" style="flex:2"><input id="studentPwdInput" placeholder="Password" style="flex:1"><button id="addStudentBtn" class="btn-success">+ Add Student</button></div><div id="studentsList" style="margin-top:20px;"></div></div>
+            <div class="card"><h3>📊 Objective Scores (Students only)</h3><div id="scoresList">${scores.length===0 ? '<p>No submissions yet.</p>' : scores.map(s=>`<div class="score-row"><strong>${escapeHtml(s.studentName)}</strong> | Score: ${s.objectiveScore}/20 | ${new Date(s.timestamp).toLocaleString()}</div>`).join('')}</div></div>
+            <div class="card"><h3>✏️ Edit Objective Questions (20)</h3><button id="editObjBtn" class="btn-outline">Edit Objective Questions</button><div id="objPreview"></div></div>
+            <div class="card"><h3>📜 Objective Instructions</h3><textarea id="objInstEditor" rows="4">${escapeHtml(getObjInstructions())}</textarea><button id="saveObjInstBtn">Save Instructions</button></div>
+            <div class="card"><h3>📜 Theory Instructions</h3><textarea id="theoryInstEditor" rows="4">${escapeHtml(getTheoryInstructions())}</textarea><button id="saveTheoryInstBtn">Save Instructions</button></div>
+        `;
+        function refreshStudents() {
+            const container = document.getElementById('studentsList');
+            if(!container) return;
+            const list = getStudents();
+            if(list.length===0) { container.innerHTML='<p>No students yet.</p>'; return; }
+            container.innerHTML = list.map((s,idx)=>`<div class="student-item"><div><strong>${escapeHtml(s.name)}</strong> (pwd: ${s.password})</div><button class="delStud" data-idx="${idx}" style="background:#b91c1c;">Delete</button></div>`).join('');
+            document.querySelectorAll('.delStud').forEach(btn=>{
+                btn.addEventListener('click',()=>{
+                    let idx = parseInt(btn.dataset.idx);
+                    let all = getStudents();
+                    if(confirm(`Delete ${all[idx].name}?`)){ all.splice(idx,1); saveStudents(all); refreshStudents(); }
+                });
+            });
+        }
+        document.getElementById('addStudentBtn').addEventListener('click',()=>{
+            let name = document.getElementById('studentNameInput').value.trim();
+            let pwd = document.getElementById('studentPwdInput').value.trim();
+            if(!name || !pwd) { alert("Both fields required"); return; }
+            let all = getStudents();
+            if(all.some(s=>s.name.toLowerCase()===name.toLowerCase())){ alert("Student exists"); return; }
+            all.push({id:Date.now(), name, password:pwd});
+            saveStudents(all);
+            document.getElementById('studentNameInput').value='';
+            document.getElementById('studentPwdInput').value='';
+            refreshStudents();
+        });
+        document.getElementById('editObjBtn').addEventListener('click',()=>{
+            let qs = getObjQuestions();
+            let newQs = prompt("Edit questions? (Advanced: Provide JSON array) \nLeave blank to edit via console or use simple text?", "");
+            if(newQs) try{ let parsed = JSON.parse(newQs); saveObjQuestions(parsed); alert("Updated!"); } catch(e){ alert("Invalid JSON"); }
+            else alert("Use browser console to modify localStorage keys: civic_hybrid_obj_questions");
+        });
+        document.getElementById('saveObjInstBtn').addEventListener('click',()=>{
+            localStorage.setItem(STORAGE.INSTRUCTIONS_OBJ, document.getElementById('objInstEditor').value);
+            alert("Objective instructions saved");
+        });
+        document.getElementById('saveTheoryInstBtn').addEventListener('click',()=>{
+            localStorage.setItem(STORAGE.INSTRUCTIONS_THEORY, document.getElementById('theoryInstEditor').value);
+            alert("Theory instructions saved");
+        });
+        document.getElementById('logoutAdminBtn').addEventListener('click',()=>renderLogin());
+        refreshStudents();
+    }
+
+    // ------------------------------- INSTRUCTION & EXAM FLOW ---------------------------------
+    function clearAllIntervals() {
+        if(examInterval) clearInterval(examInterval);
+        if(instructionInterval) clearInterval(instructionInterval);
+    }
+
+    function startObjInstruction() {
+        clearAllIntervals();
+        instructionRemaining = 60;
+        timerDiv.style.display = 'flex';
+        timerDiv.innerText = "⏱️ 01:00";
+        const instText = getObjInstructions();
+        mainDiv.innerHTML = `
+            <div class="card">
+                <h2>📖 OBJECTIVE SECTION INSTRUCTIONS (1 min)</h2>
+                <div class="instruction-box">${escapeHtml(instText).replace(/\n/g,'<br>')}</div>
+                <div class="flex-between" style="margin-top:28px;">
+                    <span>Auto-start in: <strong id="instructionTimerSpan" style="font-size:1.8rem;">01:00</strong></span>
+                    <button id="forceStartBtn" disabled>Start Now</button>
+                </div>
+            </div>
+        `;
+        instructionInterval = setInterval(()=>{
+            if(instructionRemaining<=0){ clearInterval(instructionInterval); startObjectiveExam(); }
+            else{
+                instructionRemaining--;
+                let mins = Math.floor(instructionRemaining/60);
+                let secs = instructionRemaining%60;
+                timerDiv.innerText = `⏱️ ${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+                let span = document.getElementById('instructionTimerSpan');
+                if(span) span.innerText = timerDiv.innerText.slice(3);
+                if(instructionRemaining===0) startObjectiveExam();
+            }
+        },1000);
+        let check = setInterval(()=>{
+            if(instructionRemaining<=0){
+                let btn = document.getElementById('forceStartBtn');
+                if(btn){ btn.disabled=false; btn.innerText="Start Objective"; btn.style.background="#15803d"; btn.onclick=()=>{ clearInterval(instructionInterval); startObjectiveExam(); }; }
+                clearInterval(check);
+            }
+        },200);
+    }
+
+    function startObjectiveExam() {
+        clearAllIntervals();
+        const questions = getObjQuestions();
+        if(questions.length===0){ alert("No objective questions! Contact admin."); renderLogin(); return; }
+        objAnswers = new Array(questions.length).fill(-1);
+        flaggedObj = new Array(questions.length).fill(false);
+        visitedObj = new Array(questions.length).fill(false);
+        currentObjIndex = 0;
+        visitedObj[0]=true;
+        objRemainingSec = 300; // 5 min
+        examActive = true;
+        examSubmitted = false;
+        objCompleted = false;
+        timerDiv.style.display = 'flex';
+        updateObjTimerDisplay();
+        examInterval = setInterval(()=>{
+            if(!examActive || examSubmitted) return;
+            if(objRemainingSec<=0){ clearInterval(examInterval); submitObjectiveAndMoveToTheory(); }
+            else{ objRemainingSec--; updateObjTimerDisplay(); }
+        },1000);
+        renderObjectiveExam();
+        enforceFullscreenAntiCheat();
+    }
+
+    function updateObjTimerDisplay(){
+        let mins = Math.floor(objRemainingSec/60);
+        let secs = objRemainingSec%60;
+        timerDiv.innerText = `⏱️ ${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+    }
+
+    function renderObjectiveExam(){
+        const questions = getObjQuestions();
+        if(!examActive || examSubmitted) return;
+        const q = questions[currentObjIndex];
+        const selected = objAnswers[currentObjIndex];
+        mainDiv.innerHTML = `
+            <div id="examContainer">
+                <div class="flex-between"><h3>Objective Q${currentObjIndex+1}/${questions.length}</h3><div><span>🚩 <input type="checkbox" id="flagToggle" ${flaggedObj[currentObjIndex] ? 'checked':''}> Flag</span></div></div>
+                <div class="card"><div style="font-size:1.1rem;">${escapeHtml(q.text)}</div><div style="margin-top:20px;">${q.options.map((opt,i)=>`<div class="option ${selected===i ? 'selected':''}" data-optidx="${i}"><input type="radio" name="objAns" value="${i}" ${selected===i ? 'checked':''}><span>${String.fromCharCode(65+i)}. ${escapeHtml(opt)}</span></div>`).join('')}</div></div>
+                <div class="flex-between"><button id="prevBtn" ${currentObjIndex===0 ? 'disabled':''}>◀ Previous</button><button id="nextBtn" ${currentObjIndex===questions.length-1 ? 'disabled':''}>Next ▶</button><button id="submitObjBtn" class="btn-danger">Submit Objective & Continue</button></div>
+                <div class="card"><h4>Question Palette</h4><div class="question-nav" id="navCircles"></div></div>
+            </div>
+        `;
+        document.querySelectorAll('.option').forEach(div=>{
+            div.addEventListener('click',()=>{
+                let idx = parseInt(div.dataset.optidx);
+                objAnswers[currentObjIndex] = idx;
+                renderObjectiveExam();
+            });
+        });
+        document.getElementById('flagToggle')?.addEventListener('change',(e)=>{ flaggedObj[currentObjIndex]=e.target.checked; renderNavCircles(); });
+        document.getElementById('prevBtn')?.addEventListener('click',()=>{ if(currentObjIndex>0){ currentObjIndex--; visitedObj[currentObjIndex]=true; renderObjectiveExam(); } });
+        document.getElementById('nextBtn')?.addEventListener('click',()=>{ if(currentObjIndex<questions.length-1){ currentObjIndex++; visitedObj[currentObjIndex]=true; renderObjectiveExam(); } });
+        document.getElementById('submitObjBtn')?.addEventListener('click',()=>{ if(confirm("Submit objective section? You cannot go back.")) submitObjectiveAndMoveToTheory(); });
+        renderNavCircles();
+    }
+
+    function renderNavCircles(){
+        let nav = document.getElementById('navCircles');
+        if(!nav) return;
+        const questions = getObjQuestions();
+        nav.innerHTML = questions.map((_,idx)=>{
+            let cls = 'q-circle';
+            if(idx===currentObjIndex) cls+=' active';
+            if(flaggedObj[idx]) cls+=' flagged';
+            else if(objAnswers[idx]!==-1) cls+=' answered';
+            return `<div class="${cls}" data-idx="${idx}">${idx+1}</div>`;
+        }).join('');
+        document.querySelectorAll('.q-circle').forEach(el=>{
+            el.addEventListener('click',()=>{
+                currentObjIndex = parseInt(el.dataset.idx);
+                visitedObj[currentObjIndex]=true;
+                renderObjectiveExam();
+            });
+        });
+    }
+
+    function submitObjectiveAndMoveToTheory() {
+        if(examSubmitted) return;
+        examSubmitted = true;
+        examActive = false;
+        clearInterval(examInterval);
+        // Compute objective score
+        const questions = getObjQuestions();
+        let score = 0;
+        for(let i=0;i<questions.length;i++){
+            if(objAnswers[i] === questions[i].answer) score++;
+        }
+        // Save score to admin panel (store)
+        const scores = getScores();
+        scores.push({ studentId: currentStudent.id, studentName: currentStudent.name, objectiveScore: score, timestamp: Date.now() });
+        saveScores(scores);
+        // Move to Theory Instruction Page
+        startTheoryInstruction();
+    }
+
+    function startTheoryInstruction() {
+        clearAllIntervals();
+        instructionRemaining = 60;
+        timerDiv.style.display = 'flex';
+        timerDiv.innerText = "⏱️ 01:00";
+        const instText = getTheoryInstructions();
+        mainDiv.innerHTML = `
+            <div class="card">
+                <h2>📖 THEORY SECTION INSTRUCTIONS (1 min)</h2>
+                <div class="instruction-box">${escapeHtml(instText).replace(/\n/g,'<br>')}</div>
+                <div class="flex-between"><span>Starts in: <strong id="theoryTimerSpan" style="font-size:1.8rem;">01:00</strong></span><button id="forceTheoryStart" disabled>Start Theory</button></div>
+            </div>
+        `;
+        instructionInterval = setInterval(()=>{
+            if(instructionRemaining<=0){ clearInterval(instructionInterval); startTheoryExam(); }
+            else{
+                instructionRemaining--;
+                let mins = Math.floor(instructionRemaining/60);
+                let secs = instructionRemaining%60;
+                timerDiv.innerText = `⏱️ ${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+                let span = document.getElementById('theoryTimerSpan');
+                if(span) span.innerText = timerDiv.innerText.slice(3);
+                if(instructionRemaining===0) startTheoryExam();
+            }
+        },1000);
+        let check = setInterval(()=>{
+            if(instructionRemaining<=0){
+                let btn = document.getElementById('forceTheoryStart');
+                if(btn){ btn.disabled=false; btn.innerText="Begin Theory"; btn.style.background="#15803d"; btn.onclick=()=>{ clearInterval(instructionInterval); startTheoryExam(); }; }
+                clearInterval(check);
+            }
+        },200);
+    }
+
+    function startTheoryExam() {
+        clearAllIntervals();
+        const theoryQs = getTheoryQuestions();
+        theoryRemainingSec = 180; // 3 minutes
+        examActive = true;
+        examSubmitted = false;
+        timerDiv.style.display = 'flex';
+        updateTheoryTimerDisplay();
+        examInterval = setInterval(()=>{
+            if(!examActive || examSubmitted) return;
+            if(theoryRemainingSec<=0){ clearInterval(examInterval); finalizeExam("TIME EXPIRED - Theory auto-submitted"); }
+            else{ theoryRemainingSec--; updateTheoryTimerDisplay(); }
+        },1000);
+        renderTheoryExam(theoryQs);
+        enforceFullscreenAntiCheat(); // keep anti-cheat alive
+    }
+
+    function updateTheoryTimerDisplay(){
+        let mins = Math.floor(theoryRemainingSec/60);
+        let secs = theoryRemainingSec%60;
+        timerDiv.innerText = `⏱️ ${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+    }
+
+    let currentTheoryIndex = 0;
+    function renderTheoryExam(questions){
+        if(!examActive || examSubmitted) return;
+        const q = questions[currentTheoryIndex];
+        mainDiv.innerHTML = `
+            <div id="theoryContainer">
+                <div class="flex-between"><h3>Theory Question ${currentTheoryIndex+1} of ${questions.length}</h3><p style="color:#b45309;">(Answer any 2 on your answer sheet)</p></div>
+                <div class="card"><div style="font-size:1.1rem; white-space:pre-wrap;">${escapeHtml(q.text)}</div><div style="margin-top:20px; background:#fef3c7; padding:12px; border-radius:20px;">✍️ Write your answer on paper. Indicate question number clearly.</div></div>
+                <div class="flex-between"><button id="theoryPrevBtn" ${currentTheoryIndex===0 ? 'disabled':''}>◀ Previous</button><button id="theoryNextBtn" ${currentTheoryIndex===questions.length-1 ? 'disabled':''}>Next ▶</button><button id="theorySubmitBtn" class="btn-danger">Submit Theory & Finish Exam</button></div>
+            </div>
+        `;
+        document.getElementById('theoryPrevBtn')?.addEventListener('click',()=>{ if(currentTheoryIndex>0){ currentTheoryIndex--; renderTheoryExam(questions); } });
+        document.getElementById('theoryNextBtn')?.addEventListener('click',()=>{ if(currentTheoryIndex<questions.length-1){ currentTheoryIndex++; renderTheoryExam(questions); } });
+        document.getElementById('theorySubmitBtn')?.addEventListener('click',()=>{ if(confirm("Submit theory section? Entire exam will end.")) finalizeExam("Submitted by candidate"); });
+    }
+
+    function finalizeExam(reason){
+        if(examSubmitted) return;
+        examSubmitted = true;
+        examActive = false;
+        clearInterval(examInterval);
+        if(antiCheatCleanup) antiCheatCleanup();
+        if(document.fullscreenElement) document.exitFullscreen();
+        timerDiv.style.display = 'none';
+        mainDiv.innerHTML = `
+            <div class="card" style="text-align:center;">
+                <h2>✅ EXAMINATION COMPLETED</h2>
+                <p><strong>${escapeHtml(currentStudent?.name)}</strong></p>
+                <p>Reason: ${reason}</p>
+                <p>Your objective answers have been recorded. Your score is only visible to the admin.</p>
+                <button id="finalExitBtn" class="btn-success">Exit to Login</button>
+            </div>
+        `;
+        document.getElementById('finalExitBtn')?.addEventListener('click',()=>renderLogin());
+    }
+
+    // Anti-cheat (fullscreen, tab switch, devtools)
+    function enforceFullscreenAntiCheat() {
+        document.documentElement.requestFullscreen().catch(e=>console.warn);
+        const visHandler = ()=>{ if(examActive && !examSubmitted && document.hidden) finalizeExam("CHEATING: Tab/window switch"); };
+        const fsHandler = ()=>{ if(examActive && !examSubmitted && !document.fullscreenElement) finalizeExam("CHEATING: Exited fullscreen"); };
+        const keyBlock = (e)=>{ if(examActive && !examSubmitted && (e.key==='F12' || (e.ctrlKey && (e.key==='u'||e.key==='U'||e.key==='i'||e.key==='I')) || (e.ctrlKey && e.shiftKey && e.key==='I') || e.key==='Escape')){ e.preventDefault(); finalizeExam("CHEATING: Forbidden key"); } };
+        const ctxBlock = (e)=>{ if(examActive && !examSubmitted) e.preventDefault(); };
+        document.addEventListener('visibilitychange', visHandler);
+        document.addEventListener('fullscreenchange', fsHandler);
+        window.addEventListener('keydown', keyBlock);
+        document.addEventListener('contextmenu', ctxBlock);
+        window.addEventListener('beforeunload', (e)=>{ if(examActive && !examSubmitted){ e.preventDefault(); e.returnValue=""; finalizeExam("Page close"); } });
+        antiCheatCleanup = ()=>{ document.removeEventListener('visibilitychange',visHandler); document.removeEventListener('fullscreenchange',fsHandler); window.removeEventListener('keydown',keyBlock); document.removeEventListener('contextmenu',ctxBlock); };
+    }
+
+    renderLogin();
+</script>
+</body>
+</html>
